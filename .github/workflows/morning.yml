@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 110
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -28,7 +28,7 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
       - id: make
-        run: python build.py
+        run: python -u build.py
         env:
           MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
           APP_URL: ${{ steps.pages.outputs.base_url }}/

@@ -22,7 +22,11 @@ FEEDS = {                  # 上から順に試し、最初に読めたものを
     "de": ["https://www.tagesschau.de/ausland/index~rss2.xml",
            "https://www.tagesschau.de/index~rss2.xml"],
 }
-MODELS = {"gemini": "gemini-3.8-flash", "claude": "claude-haiku-5-5"}
+# 上から順に試す。混雑や回数切れなら次のモデルへ移り、間をあけて先頭に戻る
+MODELS = {"gemini": ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"],
+          "claude": ["claude-haiku-5-5"]}
+WAITS = [30, 60, 120, 300, 600]   # 1巡するごとに待つ秒数（最後の値をくり返す）
+GIVE_UP = (7, 35)                 # 自動実行の日は、この時刻まで粘る
 
 PROMPT = """あなたは、日本人の語学学習者（ドイツ語B2、英語TOEIC 740点）のための国際ニュース編集者です。
 下の候補（en=BBC、de=tagesschau）から、今日重要な国際ニュースを合計%d本まで選び、テーマごとにまとめてください。
@@ -94,16 +98,16 @@ def collect(now):
     return arts
 
 
-def ask(provider, prompt):
+def ask(provider, model, prompt):
     if provider == "gemini":
-        raw = http(f"https://generativelanguage.googleapis.com/v1beta/models/{MODELS['gemini']}:generateContent",
+        raw = http(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                    json.dumps({"contents": [{"parts": [{"text": prompt}]}],
                                "generationConfig": {"responseMimeType": "application/json"}}).encode(),
                    {"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]}, 240)
         parts = json.loads(raw)["candidates"][0]["content"]["parts"]
         return "".join(p.get("text", "") for p in parts if not p.get("thought"))
     raw = http("https://api.anthropic.com/v1/messages",
-               json.dumps({"model": MODELS["claude"], "max_tokens": 16000,
+               json.dumps({"model": model, "max_tokens": 16000,
                            "messages": [{"role": "user", "content": prompt}]}).encode(),
                {"Content-Type": "application/json", "anthropic-version": "2023-06-01",
                 "x-api-key": os.environ["ANTHROPIC_API_KEY"]}, 240)
@@ -156,18 +160,29 @@ def organise(arts):
     prompt = PROMPT % (MAX_ARTICLES, listing)
     keys = {"gemini": "GEMINI_API_KEY", "claude": "ANTHROPIC_API_KEY"}
     first = (os.environ.get("AI_PROVIDER") or "gemini").strip().lower()
-    order = [p for p in sorted(keys, key=lambda p: p != first) if os.environ.get(keys[p])]
-    for p in order:
-        for attempt in range(2):
+    todo = [(p, m) for p in sorted(keys, key=lambda p: p != first) if os.environ.get(keys[p]) for m in MODELS[p]]
+    start = datetime.now(JST)
+    end = max(start + timedelta(minutes=12), start.replace(hour=GIVE_UP[0], minute=GIVE_UP[1], second=0))
+    if os.environ.get("MANUAL") == "true":
+        end = start + timedelta(minutes=12)
+    turn = 0
+    while todo:
+        for p, m in list(todo):
             try:
-                themes = compose(ask(p, prompt), arts)
-                print(f"整理完了: {p}")
+                themes = compose(ask(p, m, prompt), arts)
+                print(f"整理完了: {m}")
                 return themes, ""
             except urllib.error.HTTPError as e:
-                print(f"{p} 失敗 HTTP {e.code}")  # 実行記録は公開されるので、応答の中身は書かない
+                print(f"{m} 失敗 HTTP {e.code}")  # 実行記録は公開されるので、応答の中身は書かない
+                if e.code in (400, 401, 403, 404):  # 待っても直らない失敗
+                    todo.remove((p, m))
             except Exception as e:
-                print(f"{p} 失敗: {type(e).__name__}")
-            time.sleep(float(os.environ.get("RETRY_WAIT", "20")))
+                print(f"{m} 失敗: {type(e).__name__}")
+        wait = float(os.environ.get("RETRY_WAIT") or WAITS[min(turn, len(WAITS) - 1)])
+        turn += 1
+        if not todo or turn >= 12 or datetime.now(JST) + timedelta(seconds=wait) > end:
+            break
+        time.sleep(wait)
     # AIが全部失敗しても、新着だけは読めるようにする
     pick = [a for l in ("en", "de") for a in [x for x in arts.values() if x["l"] == l][:MAX_ARTICLES // 2]]
     themes = [{"t": n, "rel": [{"l": a["l"], "h": a["h"], "s": a["s"], "u": a["u"], "hj": "", "sj": "", "w": []}
@@ -218,6 +233,9 @@ def main():
     missing = [n for l, n in (("en", "BBC"), ("de", "Tagesschau")) if not any(a["l"] == l for a in arts.values())]
     if missing:
         notice = (notice + f" {missing[0]}の記事を取得できませんでした。").strip()
+    every = [a for t in themes for a in (t.get("pair") or []) + t["rel"]]
+    print(f"内訳: {len(every)}本 / 同じ出来事の組 {sum('pair' in t for t in themes)} / "
+          f"和訳あり {sum(bool(a['hj']) for a in every)}本 / 重要語 {sum(len(a['w']) for a in every)}語")
     data = {"date": today, "themes": themes, "notice": notice}
     (SITE / "data.enc.json").write_text(json.dumps(encrypt(data, os.environ["APP_PASSPHRASE"])))
     stamp.write_text(today + "\n")
@@ -227,7 +245,7 @@ def main():
             f.write("built=true\n")
     if os.environ.get("NTFY_TOPIC", "").strip():
         try:
-            notify(themes, now, os.environ.get("APP_URL", ""))
+            notify(themes, datetime.now(JST), os.environ.get("APP_URL", ""))
         except Exception as e:
             print(f"通知に失敗: {type(e).__name__}")
 

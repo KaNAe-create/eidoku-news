@@ -94,9 +94,11 @@ const keep=()=>{try{localStorage.setItem(K,JSON.stringify(saved))}catch{}};
 const arts=[],key=(l,w)=>l+':'+w,has=k=>saved.some(x=>x.k===k);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let T=[],SM=false;
+// Android では、BBCアプリに飛ばず両社とも Chrome で開くように指定する
+const AND=/Android/.test(navigator.userAgent),ext=u=>AND?`intent://${u.slice(8).split('#')[0]}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u)};end`:u;
 const mark=(txt,a,i)=>{const hit=[];a.w.forEach((w,j)=>{if(a.done[j])return;const p=txt.indexOf(w[0]);if(!w[0]||p<0||hit.some(h=>p<h.q&&p+w[0].length>h.p))return;hit.push({p,q:p+w[0].length,j});a.done[j]=1});
  hit.sort((x,y)=>x.p-y.p);let o='',c=0;for(const h of hit){o+=esc(txt.slice(c,h.p))+`<button class="k${has(key(a.l,a.w[h.j][1]))?' on':''}" data-a="${i}" data-w="${h.j}">${esc(txt.slice(h.p,h.q))}</button>`;c=h.q}return o+esc(txt.slice(c))};
-const card=a=>{const i=arts.push(a)-1;a.done={};return `<article class="a ${a.l}"><p class="src">${SM?N[a.l]:M[a.l]}</p><h3 lang="${a.l}">${mark(a.h,a,i)}</h3><p class="s" lang="${a.l}">${mark(a.s,a,i)}</p><div class="ja" id="ja${i}" hidden><b>${esc(a.hj)}</b>${esc(a.sj)}</div><div class="act">${a.hj?`<button data-ja="${i}" aria-expanded="false">和訳</button>`:''}${/^https:\/\//.test(a.u||'')?`<a href="${esc(a.u)}" target="_blank" rel="noopener">元記事</a>`:'<button data-go>元記事</button>'}</div></article>`};
+const card=a=>{const i=arts.push(a)-1;a.done={};return `<article class="a ${a.l}"><p class="src">${SM?N[a.l]:M[a.l]}</p><h3 lang="${a.l}">${mark(a.h,a,i)}</h3><p class="s" lang="${a.l}">${mark(a.s,a,i)}</p><div class="ja" id="ja${i}" hidden><b>${esc(a.hj)}</b>${esc(a.sj)}</div><div class="act">${a.hj?`<button data-ja="${i}" aria-expanded="false">和訳</button>`:''}${/^https:\/\//.test(a.u||'')?`<a href="${esc(ext(a.u))}"${AND?'':' target="_blank"'} rel="noopener">元記事</a>`:'<button data-go>元記事</button>'}</div></article>`};
 let f='all';
 const all=t=>[...(t.pair||[]),...(t.one?[t.one]:[]),...(t.rel||[])];
 const draw=()=>{arts.length=0;$('list').innerHTML=T.map(t=>{const h=`<section class="th"><h2>${esc(t.t)}</h2>`;
