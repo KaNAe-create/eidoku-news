@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英独ニュース朝刊</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#ffc39a">
+<meta name="claude:search" content="英語とドイツ語の国際ニュースを毎朝10本、テーマごとにまとめて読む語学学習用個人用ニュースアプリ。同じ出来事の記事を上下に並べ、下線の単語をタップして意味を見て単語帳に保存する。News reader prototype, bilingual, vocabulary.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1420);--ink:light-dark(#241a2b,#f4ecf3);--sub:light-dark(#665a6e,#b9abbf);--line:light-dark(#e6dfe8,#3a2f43);--sky:light-dark(#ffc39a,#54304a);--sun:light-dark(#f4633a,#f08a5c);--en:light-dark(#8a1f56,#ff9fca);--enbg:light-dark(#fcedf4,#3a1e30);--de:light-dark(#0b5a6b,#82d4e6);--debg:light-dark(#e6f4f7,#16323a);--sheet:light-dark(#fff,#2a2132)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,h3,p{margin:0}[hidden]{display:none!important}
+.w{max-width:720px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--sky);position:relative;overflow:hidden}
+header .w{position:relative;padding-block:22px 20px;min-height:148px;display:flex;flex-direction:column;justify-content:flex-end}
+header svg{position:absolute;right:0;top:0;width:230px;height:130px}@media(max-width:480px){header svg{width:142px;height:80px}}
+h1{font-size:34px;line-height:1.1;font-weight:700}
+header p{font-size:14px}
+.note{font-size:13px;color:var(--sub);padding-block:10px;border-bottom:1px solid var(--line)}
+</style>
+<header><svg viewBox="0 0 230 130" aria-hidden="true"><circle cx="140" cy="104" r="50" style="fill:var(--sun)"/></svg>
+<div class="w"><h1 id="day">今朝</h1><p id="lead"></p></div></header>
+<div class="w"><p class="note" id="note" hidden></p></div>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding-block:14px 4px}
+.bar button{padding:0 14px;border:1px solid var(--line);border-radius:22px;font-size:14px;font-weight:500}
+.bar button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.th{padding-block:22px;border-bottom:1px solid var(--line)}
+.th h2{font-size:21px;line-height:1.3;margin-bottom:12px}
+.pair{display:grid;gap:8px}
+.a{border-radius:12px;padding:12px;display:flex;flex-direction:column}
+.a.en{background:var(--enbg)}.a.de{background:var(--debg)}
+.src{font-size:13px;font-weight:700}.en .src{color:var(--en)}.de .src{color:var(--de)}
+.a h3,.a .s{font-family:"Source Serif 4",Georgia,serif;hyphens:auto;overflow-wrap:break-word}
+.a h3{font-size:18px;line-height:1.4;font-weight:600;margin-block:4px 8px}.a .s{font-size:15px;line-height:1.65}
+.k{min-height:0;font:inherit;text-align:inherit;display:inline;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;hyphens:inherit}
+.en .k{text-decoration-color:var(--en)}.de .k{text-decoration-color:var(--de)}
+.k.on{font-weight:600;background:color-mix(in srgb,var(--sun) 28%,transparent)}
+.ja{font-size:14px;margin-top:10px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}.ja b{display:block}
+.act a{color:inherit;min-height:44px;display:inline-flex;align-items:center}.act{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:auto;padding-top:6px;font-size:14px;font-weight:700}
+.en .act{color:var(--en)}.de .act{color:var(--de)}
+.cmp{margin-top:8px}.cmp summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700;cursor:pointer}
+.cmp summary::after{content:"＋";margin-left:6px}.cmp[open] summary::after{content:"−"}
+.cmp p{font-size:15px}.cmp .br{font-family:"Source Serif 4",Georgia,serif;margin-bottom:6px}
+.rel{font-size:14px;color:var(--sub);margin-block:14px 6px}
+</style>
+<main>
+<section id="v-today" class="w"><div class="bar" id="bar"><button data-f="all" aria-pressed="true">すべて</button><button data-f="en" aria-pressed="false">BBC</button><button data-f="de" aria-pressed="false">Tagesschau</button></div><div id="list"></div></section>
+
+<style>
+form{display:grid;gap:8px;margin-block:18px}input{font:inherit;color:inherit;background:var(--sheet);border:1px solid var(--sub);border-radius:12px;min-height:50px;padding:0 14px}form button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:50px;font-weight:700}
+.pg{padding-block:22px}.pg h2{font-size:24px;line-height:1.3}
+.wd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;border-bottom:1px solid var(--line);padding-block:10px}
+.wd .q{text-align:start;padding-block:4px}.wd .q b{display:block;font:600 19px/1.35 "Source Serif 4",Georgia,serif}
+.wd .q b.en{color:var(--en)}.wd .q b.de{color:var(--de)}.wd .q span{font-size:15px}.wd .q .h{color:var(--sub)}
+.wd .x{font-size:14px;color:var(--sub);padding-inline:8px}
+.lock{background:linear-gradient(var(--sun),var(--sky));border-radius:24px;padding:40px 14px;margin-block:16px;text-align:center}
+.lock time{font-size:56px;line-height:1.1;font-weight:500;color:#241a2b}
+.push{display:block;width:100%;text-align:start;background:var(--sheet);border-radius:18px;padding:14px;margin-top:22px;font-size:14px}
+.push b{display:block;font-size:15px}.push i{font-style:normal;font-family:"Source Serif 4",Georgia,serif;display:block;font-size:15px;line-height:1.45;margin-top:4px}
+</style>
+<section id="lock" class="w pg" hidden><h2>合言葉を入力</h2><p>GitHubに登録した合言葉です。このスマホに記憶され、次回からは入力不要です。</p><form id="lf"><label for="pw">合言葉</label><input id="pw" type="password" autocomplete="current-password" required><button>開く</button></form><p id="le" role="alert"></p></section>
+<section id="v-words" class="w pg" hidden><h2>単語帳</h2><div class="bar" id="wbar"><button data-l="all" aria-pressed="true">すべて</button><button data-l="de" aria-pressed="false">ドイツ語</button><button data-l="en" aria-pressed="false">英語</button></div><div id="words"></div><button id="cp" style="font-weight:700">単語帳をコピー（控え用）</button></section>
+<section id="v-notice" class="w pg" hidden><h2>毎朝8時の通知</h2><div class="lock"><time>8:00</time><button class="push" id="push"><b id="pt"></b><i lang="en" id="pe"></i><i lang="de" id="pd"></i></button></div><p>タップすると今朝の一覧が開きます。</p></section>
+</main>
+
+<style>
+nav{position:fixed;inset:auto 0 0;background:var(--sheet);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:2}
+nav div{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{min-height:60px;font-size:15px;font-weight:500;border-top:3px solid transparent}
+nav button[aria-current=page]{border-color:var(--sun);font-weight:700}
+dialog{border:0;border-radius:20px 20px 0 0;background:var(--sheet);color:var(--ink);width:100%;max-width:720px;margin:auto auto 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px))}
+dialog::backdrop{background:#0007}
+#sw{font:600 25px/1.3 "Source Serif 4",Georgia,serif}#sj{font-size:18px;margin-block:6px}#sn{font-size:14px;color:var(--sub)}
+.row{display:flex;gap:10px;margin-top:18px}.row button{flex:1;border-radius:14px;min-height:50px;font-weight:700;border:1px solid var(--line)}
+#save{background:var(--ink);color:var(--bg)}
+#toast{position:fixed;inset:auto 16px calc(76px + env(safe-area-inset-bottom,0px));margin:auto;max-width:420px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:14px;z-index:3}
+</style>
+<nav><div><button data-v="today">今朝</button><button data-v="words" id="nw">単語帳</button><button data-v="notice">通知</button></div></nav>
+<dialog id="sheet" aria-labelledby="sw"><p id="sw"></p><p id="sj"></p><p id="sn"></p><div class="row"><button id="close">閉じる</button><button id="save">単語帳に保存</button></div></dialog>
+<p id="toast" role="status" hidden></p>
+
+<script>{
+const $=i=>document.getElementById(i),K='eidoku-words-v1',N={en:'BBC枠',de:'Tagesschau枠'},M={en:'BBC',de:'Tagesschau'},fmt=d=>new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'short'}).format(d);
+let saved=[];try{saved=JSON.parse(localStorage.getItem(K))||[]}catch{}
+const keep=()=>{try{localStorage.setItem(K,JSON.stringify(saved))}catch{}};
+const arts=[],key=(l,w)=>l+':'+w,has=k=>saved.some(x=>x.k===k);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let T=[],SM=false;
+const mark=(txt,a,i)=>{const hit=[];a.w.forEach((w,j)=>{if(a.done[j])return;const p=txt.indexOf(w[0]);if(!w[0]||p<0||hit.some(h=>p<h.q&&p+w[0].length>h.p))return;hit.push({p,q:p+w[0].length,j});a.done[j]=1});
+ hit.sort((x,y)=>x.p-y.p);let o='',c=0;for(const h of hit){o+=esc(txt.slice(c,h.p))+`<button class="k${has(key(a.l,a.w[h.j][1]))?' on':''}" data-a="${i}" data-w="${h.j}">${esc(txt.slice(h.p,h.q))}</button>`;c=h.q}return o+esc(txt.slice(c))};
+const card=a=>{const i=arts.push(a)-1;a.done={};return `<article class="a ${a.l}"><p class="src">${SM?N[a.l]:M[a.l]}</p><h3 lang="${a.l}">${mark(a.h,a,i)}</h3><p class="s" lang="${a.l}">${mark(a.s,a,i)}</p><div class="ja" id="ja${i}" hidden><b>${esc(a.hj)}</b>${esc(a.sj)}</div><div class="act">${a.hj?`<button data-ja="${i}" aria-expanded="false">和訳</button>`:''}${/^https:\/\//.test(a.u||'')?`<a href="${esc(a.u)}" target="_blank" rel="noopener">元記事</a>`:'<button data-go>元記事</button>'}</div></article>`};
+let f='all';
+const all=t=>[...(t.pair||[]),...(t.one?[t.one]:[]),...(t.rel||[])];
+const draw=()=>{arts.length=0;$('list').innerHTML=T.map(t=>{const h=`<section class="th"><h2>${esc(t.t)}</h2>`;
+ if(f!=='all'){const L=all(t).filter(a=>a.l===f);return L.length?h+`<div class="pair">${L.map(card).join('')}</div></section>`:''}
+ return h+(t.pair?`<div class="pair">${t.pair.map(card).join('')}</div>${t.n?`<details class="cmp"><summary>表現のちがい</summary>${t.br?`<p class="br"><span lang="en">${esc(t.br[0])}</span> ↔ <span lang="de">${esc(t.br[1])}</span></p>`:''}<p>${esc(t.n)}</p></details>`:''}`:t.one?card(t.one):'')+(t.rel?.length?`${t.pair||t.one?'<p class="rel">同じテーマの別の記事</p>':''}<div class="pair">${t.rel.map(card).join('')}</div>`:'')+'</section>'}).join('')||'<p style="padding-block:24px">この条件の記事は今朝はありません。</p>'};
+const start=(d,sm)=>{SM=sm;T=d.themes;const n=T.flatMap(all).length,p=T.filter(t=>t.pair).length;$('note').hidden=!sm&&!d.notice;if(!sm&&d.notice)$('note').textContent=d.notice;
+ $('lead').textContent=`${n}本・両社が報じた出来事${p}つ`;if(d.date)$('day').textContent=fmt(new Date(d.date+'T00:00'));
+ const t=T.find(t=>t.pair)||T[0];if(t){const L=all(t);$('pt').textContent=t.t+(n>L.length?`・他${n-L.length}本`:'');$('pe').textContent=L.find(a=>a.l==='en')?.h||'';$('pd').textContent=L.find(a=>a.l==='de')?.h||''}
+ $('lock').hidden=true;draw();show()};
+const PK='eidoku-pass',b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+const open_=async(e,pw)=>{const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(e.salt),iterations:e.iter},m,{name:'AES-GCM',length:256},false,['decrypt']);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},k,b64(e.data))))};
+const boot=async()=>{if(window.SAMPLE)return start(window.SAMPLE,true);let e;$('lead').textContent='読み込み中…';
+ try{const r=await fetch('data.enc.json',{cache:'no-store'});if(!r.ok)throw 0;e=await r.json()}catch{$('lead').textContent='記事を読み込めませんでした。電波の良い所で開き直してください。';return}
+ let pw='';try{pw=localStorage.getItem(PK)||''}catch{}
+ const go=async p=>{try{start(await open_(e,p),false);try{localStorage.setItem(PK,p)}catch{}return true}catch{return false}};
+ if(pw&&await go(pw))return;$('lead').textContent='';$('lock').hidden=false;
+ $('lf').onsubmit=async v=>{v.preventDefault();$('le').textContent='確認中…';$('le').textContent=await go($('pw').value.trim())?'':'合言葉が違います。もう一度入力してください。'}};
+let wl='all';
+const words=()=>{$('nw').textContent='単語帳'+(saved.length?' '+saved.length:'');const L=saved.filter(x=>wl==='all'||x.l===wl);$('words').replaceChildren(...L.map(x=>{const d=document.createElement('div');d.className='wd';d.innerHTML='<button class="q" aria-expanded="false"><b></b><span class="h">タップで意味を表示</span></button><button class="x">削除</button>';
+ const q=d.firstChild,b=q.firstChild,s=q.lastChild;b.textContent=x.w;b.lang=x.l;b.className=x.l;
+ q.onclick=()=>{const o=s.className==='h';s.className=o?'':'h';s.textContent=o?x.j:'タップで意味を表示';q.setAttribute('aria-expanded',o)};
+ d.lastChild.onclick=()=>{saved=saved.filter(y=>y.k!==x.k);keep();words();draw()};return d}));
+ if(!L.length){const p=document.createElement('p');p.style.paddingBlock='20px';p.textContent='ここにはまだ単語がありません。今朝の記事で、下線の語をタップして保存してください。';$('words').append(p)}};
+let tm;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,2400)};
+let cur;const btn=()=>$('save').textContent=has(cur.k)?'単語帳から外す':'単語帳に保存';
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.w){const a=arts[d.a],w=a.w[d.w];cur={k:key(a.l,w[1]),l:a.l,w:w[1],j:w[2]};$('sw').textContent=w[1];$('sw').lang=a.l;$('sj').textContent=w[2];$('sn').textContent=w[3];btn();$('sheet').showModal()}
+ else if(d.ja){const x=$('ja'+d.ja);x.hidden=!x.hidden;b.textContent=x.hidden?'和訳':'和訳を隠す';b.setAttribute('aria-expanded',!x.hidden)}
+ else if('go' in d)toast('完成版では、ここから元記事が開きます')};
+$('save').onclick=()=>{const h=has(cur.k);saved=h?saved.filter(x=>x.k!==cur.k):[cur,...saved];keep();document.querySelectorAll('.k').forEach(b=>{const a=arts[b.dataset.a];if(key(a.l,a.w[b.dataset.w][1])===cur.k)b.classList.toggle('on',!h)});words();$('sheet').close();toast(h?'単語帳から外しました':'単語帳に保存しました')};
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(saved.map(x=>x.w+'\t'+x.j).join('\n'));toast('コピーしました')}catch{toast('コピーできませんでした')}};
+$('close').onclick=()=>$('sheet').close();$('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').close()};
+const press=(box,sel,b)=>box.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',x===b));
+$('bar').onclick=e=>{const b=e.target.closest('[data-f]');if(b){f=b.dataset.f;press($('bar'),'[data-f]',b);draw()}};
+$('wbar').onclick=e=>{const b=e.target.closest('[data-l]');if(b){wl=b.dataset.l;press($('wbar'),'[data-l]',b);words()}};
+const V=['today','words','notice'],show=()=>{const v=V.includes(location.hash.slice(1))?location.hash.slice(1):'today';V.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)};
+document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(v){location.hash=v;show()}};
+$('push').onclick=()=>{location.hash='today';show()};addEventListener('hashchange',show);
+$('day').textContent=fmt(new Date());
+words();show();boot();
+}</script></body></html>
